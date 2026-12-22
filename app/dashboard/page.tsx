@@ -170,4 +170,109 @@ export default function AdminDashboard() {
       
       <style>{`
         @media print {
-          .no-print { display:
+          .no-print { display: none !important; }
+          main { padding: 0 !important; overflow: visible !important; }
+          .print-area { display: block !important; width: 210mm; background: white; }
+          .sticker-page { 
+            display: flex !important; flex-wrap: wrap !important; gap: 4mm !important;
+            align-content: flex-start !important; padding: 6mm 5mm !important;
+            width: 210mm !important; min-height: 297mm !important; 
+            page-break-after: always !important; box-sizing: border-box !important; background-color: #ffffff !important;
+          }
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; transition: 0.2s; }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+      `}</style>
+
+      <input type="file" ref={fileInputRef} onChange={handleFileChange} accept=".xlsx, .xls, .csv" className="hidden" />
+      
+      {/* Sidebar Navigation */}
+      <nav className="w-full lg:w-72 bg-slate-900 text-white p-4 lg:p-6 flex flex-col gap-4 shrink-0 z-20 shadow-2xl no-print">
+        <div className="flex justify-between items-start lg:flex-col lg:gap-6">
+          <div className="mb-2 lg:mb-0">
+              <h1 className="text-xl lg:text-2xl text-blue-400 font-black italic uppercase tracking-tighter leading-none">Umang Admin</h1>
+              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-1">Version {appVersion}</p>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <button onClick={() => router.push('/')} className="p-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-2xl transition-all active:scale-95 shadow-sm" title="กลับหน้าเมนูหลัก"><Home size={22} /></button>
+            <button onClick={() => { if(confirm("ยืนยันการออกจากระบบ?")) { supabase.auth.signOut().then(() => router.push('/login')) } }} className="p-3 bg-red-950/30 hover:bg-red-900/40 text-red-400 border border-red-900/30 rounded-2xl transition-all active:scale-95 shadow-sm" title="ออกจากระบบ"><LogOut size={22} /></button>
+          </div>
+        </div>
+
+        <div className="flex lg:flex-col flex-1 gap-2 overflow-x-auto pb-2 lg:pb-0">
+          {[
+            { id: 'inventory', label: 'สต๊อกสินค้า', icon: Package },
+            { id: 'barcode', label: 'สร้างบาร์โค้ด', icon: QrCode },
+            { id: 'executive', label: 'ภาพรวมผู้บริหาร', icon: BarChart3 },
+            { id: 'dashboard', label: 'ภาพรวมระบบ', icon: LayoutDashboard },
+            { id: 'reports', label: 'รายงานประวัติ', icon: FileText },
+            { id: 'users', label: 'จัดการผู้ใช้งาน', icon: Users },
+            { id: 'settings', label: 'ตั้งค่าระบบ', icon: Settings }
+          ].map((item) => (
+            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex items-center gap-3 px-5 py-4 rounded-3xl text-sm font-bold shrink-0 transition-all ${activeTab === item.id ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:bg-white/5'}`}>
+              <item.icon size={20} /> <span className="whitespace-nowrap">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Main Content Area */}
+      <main className="flex-1 overflow-y-auto p-4 lg:p-10 pb-24">
+        
+        {activeTab === 'executive' && (
+          <ExecutiveReportTab 
+            transactions={transactions} 
+            products={products} 
+          />
+        )}
+
+        {activeTab === 'inventory' && (
+          <InventoryTab 
+            products={products} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+            showLowStockOnly={showLowStockOnly} setShowLowStockOnly={setShowLowStockOnly}
+            handleImportClick={handleImportClick} setNewProduct={setNewProduct}
+            setIsAddModalOpen={setIsAddModalOpen} setEditingProduct={setEditingProduct}
+            setIsEditModalOpen={setIsEditModalOpen} deleteProduct={deleteProduct}
+          />
+        )}
+
+        {activeTab === 'barcode' && <BarcodePrintView products={products} />}
+
+        {activeTab === 'dashboard' && <ActivityFeedTab transactions={transactions} />}
+
+        {activeTab === 'reports' && <HistoryReportTab transactions={transactions} userProfiles={userProfiles} />}
+
+        {activeTab === 'users' && (
+          <UserManagementTab 
+            userProfiles={userProfiles} 
+            handleUpdateUserRole={handleUpdateUserRole} 
+            handleUpdateUserName={handleUpdateUserName} 
+          />
+        )}
+
+        {activeTab === 'settings' && (
+          <SystemSettingsTab 
+            newVersionInput={newVersionInput} setNewVersionInput={setNewVersionInput}
+            scanDelay={scanDelay} setScanDelay={setScanDelay} updateSettings={updateSettings}
+            inputName={inputName} setInputName={setInputName} inputPrefix={inputPrefix}
+            setInputPrefix={setInputPrefix} masterProducts={masterProducts} fetchData={fetchData}
+            inputUnit={inputUnit} setInputUnit={setInputUnit} masterUnits={masterUnits}
+          />
+        )}
+      </main>
+
+      <ProductModal 
+        isOpen={isAddModalOpen || isEditModalOpen}
+        isEditModal={isEditModalOpen}
+        onClose={() => { setIsAddModalOpen(false); setIsEditModalOpen(false); }}
+        onSubmit={isAddModalOpen ? handleAddProduct : handleUpdateProduct}
+        productData={isAddModalOpen ? newProduct : editingProduct}
+        setProductData={isAddModalOpen ? setNewProduct : setEditingProduct}
+        masterProducts={masterProducts}
+        masterUnits={masterUnits}
+      />
+      
+    </div>
+  )
+}
